@@ -1,0 +1,550 @@
+1) Roles & Permissions
+Super Admin
+
+Creates/edits departments
+
+Assigns one Approver per department
+
+Manages users (invite, deactivate, reset)
+
+Allocates and updates department budgets
+
+Views organization-wide dashboards & audits
+
+Department Approver (one per department)
+
+Reviews/approves/declines requests in their department
+
+Adds decision comments
+
+Can pause/stop recurring expenses (and/or flag “unnecessary expenses”)
+
+Views department budget utilization, trends, and exports
+
+Requester (multiple per department)
+
+Creates and submits expense requests only within their assigned department
+
+Tracks request status and history
+
+Receives notifications + approver comments
+
+2) Core Concepts & Budget Rules
+Budget Fields (per Department)
+
+Allocated Budget (Monthly or Annual) (choose one model; both supported)
+
+Utilized = sum of approved requests (and optionally active recurring expenses)
+
+Available = Allocated − Utilized
+
+Budget Update Behavior
+
+When Super Admin updates a budget:
+
+Keep an immutable Budget Ledger entry (“before/after”, reason, who changed, timestamp)
+
+Recompute Available = Allocated − Utilized
+
+Request Impact on Budgets
+
+Submitted / Pending: no budget change (optional: “reserved” mode can be added)
+
+Approved: utilized increases by approved amount; available decreases
+
+Declined / Cancelled: no changes
+
+Reversal / Refund / Correction (optional but recommended): adds a negative ledger entry
+
+3) Application Modules
+A) Authentication & Org Setup
+
+Login (SSO optional)
+
+Role-based routing:
+
+Requesters → Requester Portal
+
+Approvers → Admin Panel (department scope)
+
+Super Admin → Super Admin Console (org scope)
+
+User profile: name, email, dept, role
+
+B) Department & User Management (Super Admin)
+
+Departments CRUD
+
+Assign approver (exactly one active approver per dept)
+
+Add requesters to department
+
+Deactivate users (retain history)
+
+C) Expense Requests
+
+Create request
+
+Attachments (invoice/quote)
+
+Approval workflow with comments
+
+Status tracking & audit log
+
+D) Notifications
+
+On request submit → approver notified
+
+On approve/decline → requester notified w/ comments
+
+Reminders: monthly digest to approver(s)
+
+E) Monthly Expense Reminders + “Stop Unnecessary Expenses”
+
+To support “stop unnecessary expenses”, you’ll want Recurring/Continuing Expenses as a first-class feature:
+
+Approver monthly digest shows:
+
+approved expenses this month
+
+recurring expenses still active
+
+top vendors/categories
+
+Approver actions:
+
+Stop / Pause recurring expense (effective date + reason)
+
+Flag one-time expense as “do not repeat” (for policy/training)
+
+Create follow-up task (optional)
+
+4) Requester Portal (Frontend) – Screen-by-Screen
+1) Dashboard
+
+Quick stats:
+
+Pending requests count
+
+Approved this month (amount + count)
+
+Declined count
+
+Recent activity list (last 10 requests)
+
+“Create New Expense” CTA
+
+2) Create Expense Request
+
+Form fields (suggested):
+
+Department (pre-filled, locked)
+
+Expense Title
+
+Category (Travel, Software, Office Supplies, Vendor, etc.)
+
+Amount + Currency
+
+Expense Date
+
+Needed By date (optional)
+
+Vendor name (optional)
+
+Description / Justification
+
+Recurring? (Yes/No)
+
+If Yes: frequency (monthly/quarterly), start date, end date (or “until stopped”)
+
+Attachments (PDF/JPG/PNG)
+
+Submit
+
+Validation:
+
+Required fields
+
+Amount > 0
+
+Attachment size/type checks
+
+If recurring: frequency required
+
+3) My Requests
+
+Filters: Status, Date range, Amount range, Category
+
+Table columns:
+
+Request ID, Title, Amount, Status, Submitted On, Approver, Last Updated
+
+Actions:
+
+View details
+
+Cancel (only if Pending)
+
+Duplicate request (reuse details)
+
+4) Request Details
+
+Full request details + attachment preview/download
+
+Timeline:
+
+Created → Submitted → Decision
+
+Approver decision section:
+
+Status (Approved/Declined/Pending)
+
+Approver comments
+
+Decision timestamp
+
+Audit trail (read-only)
+
+5) Notifications Center
+
+List of events:
+
+submitted, approved, declined, comments added
+
+Email + in-app preferences (optional)
+
+5) Approver Admin Panel – Department Scope
+1) Approver Dashboard (Department)
+
+KPIs:
+
+Pending approvals
+
+Approved this month total
+
+Available vs Utilized budget
+
+Recurring expenses active
+
+Charts:
+
+Monthly spend trend
+
+Category breakdown
+
+Alerts:
+
+“Budget low” threshold (e.g., <10% available)
+
+2) Approval Inbox
+
+Filter: Pending / Approved / Declined
+
+Sort by: amount, date, requester, category
+
+List view with quick approve/decline (optional)
+
+Bulk actions (optional; usually risky—keep limited)
+
+3) Review Request (Detail View)
+
+Request info + attachments
+
+Decision panel:
+
+Approve / Decline
+
+Comments (required for decline; optional for approve but recommended)
+
+If recurring: option to approve with constraints (end date required) (optional)
+
+On approve:
+
+Updates budgets immediately
+
+Writes ledger + audit log
+
+Sends requester notification
+
+4) Department Budget View (Read-only for approver)
+
+Allocated, utilized, available
+
+Ledger entries (approved requests + adjustments)
+
+Export CSV/PDF
+
+5) Monthly Reminder & Expense Control
+
+Monthly “Digest” screen:
+
+List approved expenses (month)
+
+Recurring expenses still active + next charge date
+
+Suggested flags (e.g., “recurring without end date”)
+
+Actions on recurring items:
+
+Stop immediately / stop end of month / pause for N months
+
+Add comment/reason
+
+Creates “Stop event” audit entry and notifies requester (and vendor owner if tracked)
+
+6) Super Admin Console – Org Scope
+1) Org Dashboard
+
+Total allocated vs utilized across all departments
+
+Department ranking (spend, utilization %)
+
+Pending approvals across org
+
+Audit events overview
+
+2) Department Management
+
+Create department: name, cost center code (optional)
+
+Assign approver (single)
+
+Add requesters
+
+Set budget:
+
+Budget period: monthly/annual
+
+Effective start date
+
+Optional thresholds: warning at X%, block at 100% (configurable)
+
+3) Budget Allocation & Updates
+
+Change allocated budget with:
+
+Effective date
+
+Reason
+
+Budget history (ledger):
+
+Before, after, delta
+
+Changed by, changed at
+
+4) User Management
+
+Invite users (email)
+
+Assign role + department
+
+Deactivate/reactivate users
+
+Reset MFA/password (depending on auth)
+
+5) Policy & Configuration (Optional but valuable)
+
+Allowed categories
+
+Attachment requirements
+
+Approval SLA reminders (e.g., pending > 3 days)
+
+Recurring expense rules (must have end date, etc.)
+
+7) Data Model (Suggested Tables/Entities)
+Department
+
+id, name, code, approver_user_id, status
+
+DepartmentBudget
+
+id, department_id, period_type (MONTHLY/ANNUAL), allocated_amount, currency, effective_from, effective_to (optional)
+
+BudgetLedgerEntry
+
+id, department_id, entry_type (ALLOCATION_CHANGE / APPROVAL / ADJUSTMENT / REVERSAL / RECURRING_STOP)
+
+amount_delta (+/-)
+
+reference_type (REQUEST / BUDGET / RECURRING)
+
+reference_id
+
+created_by, created_at, note
+
+User
+
+id, name, email, role (SUPER_ADMIN/APPROVER/REQUESTER)
+
+department_id (nullable for super admin), status
+
+ExpenseRequest
+
+id, department_id, requester_id, title, category, amount, currency
+
+description, expense_date, needed_by
+
+is_recurring, recurrence_rule, recurrence_end_date
+
+status (DRAFT/SUBMITTED/PENDING/APPROVED/DECLINED/CANCELLED)
+
+submitted_at, decided_at, approver_id
+
+approver_comment
+
+Attachment
+
+id, request_id, file_url, file_name, mime_type, uploaded_at
+
+Notification
+
+id, user_id, type, payload, is_read, created_at
+
+AuditLog
+
+id, actor_user_id, action, entity_type, entity_id, before_json, after_json, created_at
+
+RecurringExpense (if separated from requests)
+
+id, request_id, department_id, status (ACTIVE/PAUSED/STOPPED)
+
+next_run_date, stop_reason, stopped_at, stopped_by
+
+8) Key Workflows
+Workflow 1: Submit Request
+
+Requester creates request → submits
+
+System routes to department approver
+
+Approver gets notification (email + in-app)
+
+Request status = PENDING
+
+Workflow 2: Approve
+
+Approver approves + optional comment
+
+Request status = APPROVED
+
+Create BudgetLedgerEntry amount_delta = +amount
+
+Update utilized/available (computed or cached)
+
+Notify requester with decision + comment
+
+Workflow 3: Decline
+
+Approver declines + comment required
+
+Request status = DECLINED
+
+No budget impact
+
+Notify requester with decline reason/comment
+
+Workflow 4: Monthly Reminder + Stop Expense
+
+Monthly job generates digest for each approver (their department)
+
+Approver reviews recurring list
+
+Approver stops/pause recurring expense
+
+System:
+
+marks recurring stopped
+
+(optional) posts a negative future-impact entry or simply stops future utilization events
+
+notifies requester
+
+9) API Endpoints (Representative)
+Auth
+
+POST /auth/login
+
+GET /me
+
+Departments & Users (Super Admin)
+
+GET/POST /departments
+
+PATCH /departments/{id}
+
+POST /departments/{id}/assign-approver
+
+POST /departments/{id}/users (add requester/approver)
+
+PATCH /users/{id} (role/status)
+
+Budgets
+
+GET /departments/{id}/budget
+
+POST /departments/{id}/budget (allocate/update)
+
+GET /departments/{id}/ledger
+
+Requests
+
+POST /requests
+
+GET /requests?status=&department_id=&mine=true
+
+GET /requests/{id}
+
+POST /requests/{id}/submit
+
+POST /requests/{id}/approve
+
+POST /requests/{id}/decline
+
+POST /requests/{id}/cancel
+
+Recurring (if applicable)
+
+GET /recurring?department_id=
+
+POST /recurring/{id}/pause
+
+POST /recurring/{id}/stop
+
+Notifications
+
+GET /notifications
+
+POST /notifications/{id}/read
+
+10) UX/Design Notes (Practical)
+
+Keep requester flow extremely simple: Dashboard → Create → Track
+
+Approver flow optimized for speed: Inbox → Review → Approve/Decline
+
+Always show budget context to approvers during approval:
+
+“Available budget before approval: X”
+
+“Available after approval: Y”
+
+Make comments prominent in requester view to reduce back-and-forth
+
+11) Recommended Tech Stack (Optional)
+
+Frontend: React + Next.js (Requester + Admin in same app with role-based routing)
+
+Backend: Node/NestJS or .NET Web API
+
+DB: Postgres
+
+Auth: Azure AD / Okta / Google Workspace (or JWT + MFA)
+
+Files: S3/Azure Blob
+
+Notifications: Email provider + in-app notifications
+
+Scheduler: cron/worker (monthly reminders)
