@@ -50,11 +50,11 @@ function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard title="Total Budget" value={formatCurrency(safeStats.totalBudget)} icon={DollarSign} trend="+5% from last year" />
-        <MetricCard title="Utilized Budget" value={formatCurrency(safeStats.totalUtilized)} icon={Activity} 
-          trend={`${Math.round((safeStats.totalUtilized/safeStats.totalBudget)*100 || 0)}% of total`} />
-        <MetricCard title="Pending Requests" value={safeStats.totalPending.toString()} icon={Clock} />
-        <MetricCard title="Active Departments" value={safeStats.activeDepartments.toString()} icon={Building2} />
+        <MetricCard title="Total Budget" value={formatCurrency(safeStats.totalBudget || 0)} icon={DollarSign} trend="+5% from last year" />
+        <MetricCard title="Utilized Budget" value={formatCurrency(safeStats.totalUtilized || 0)} icon={Activity} 
+          trend={`${Math.round(((safeStats.totalUtilized || 0)/(safeStats.totalBudget || 1))*100)}% of total`} />
+        <MetricCard title="Pending Requests" value={(safeStats.totalPending || 0).toString()} icon={Clock} />
+        <MetricCard title="Active Departments" value={(safeStats.activeDepartments || 0).toString()} icon={Building2} />
       </div>
 
       <Card className="shadow-md border-border/50">
