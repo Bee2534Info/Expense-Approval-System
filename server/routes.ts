@@ -3,13 +3,16 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { registerAuthRoutes } from "./replit_integrations/auth";
+import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 import { isAuthenticated } from "./replit_integrations/auth/replitAuth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Setup Auth (session, passport, etc.)
+  await setupAuth(app);
+
   // Register Auth routes (handles /api/login, /api/callback, /api/logout, /api/auth/user)
   registerAuthRoutes(app);
 
