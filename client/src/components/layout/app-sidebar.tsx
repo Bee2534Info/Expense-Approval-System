@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { LayoutDashboard, Receipt, Building2, Users, FileBarChart2, Activity } from "lucide-react";
-import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
+import logoPath from "@assets/ADA_LOGO-04_1773164905309.png";
 import {
   Sidebar,
   SidebarContent,

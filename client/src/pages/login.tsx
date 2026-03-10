@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
+import logoPath from "@assets/ADA_LOGO-04_1773164905309.png";
 
 export default function Login() {
   const [, setLocation] = useLocation();

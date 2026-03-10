@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LogOut, Bell, KeyRound } from "lucide-react";
-import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
+import logoPath from "@assets/ADA_LOGO-04_1773164905309.png";
 import { type ExtendedUser } from "@/hooks/use-users";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
