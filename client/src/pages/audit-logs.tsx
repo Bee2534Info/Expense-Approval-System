@@ -20,18 +20,18 @@ export default function AuditLogsPage() {
   const { data: logs, isLoading } = useAuditLogs({ limit: 200 });
   const { data: users } = useUsers();
   
-  const [actionFilter, setActionFilter] = useState<string>("");
-  const [entityTypeFilter, setEntityTypeFilter] = useState<string>("");
-  const [userFilter, setUserFilter] = useState<string>("");
+  const [actionFilter, setActionFilter] = useState<string>("all");
+  const [entityTypeFilter, setEntityTypeFilter] = useState<string>("all");
+  const [userFilter, setUserFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const filteredLogs = useMemo(() => {
     if (!logs) return [];
 
     return logs.filter(log => {
-      const matchAction = !actionFilter || log.action === actionFilter;
-      const matchEntity = !entityTypeFilter || log.entityType === entityTypeFilter;
-      const matchUser = !userFilter || log.userId === userFilter;
+      const matchAction = actionFilter === "all" || log.action === actionFilter;
+      const matchEntity = entityTypeFilter === "all" || log.entityType === entityTypeFilter;
+      const matchUser = userFilter === "all" || log.userId === userFilter;
       const matchSearch = !searchQuery || 
         JSON.stringify(log.details).toLowerCase().includes(searchQuery.toLowerCase()) ||
         log.userId.toLowerCase().includes(searchQuery.toLowerCase());
@@ -88,7 +88,7 @@ export default function AuditLogsPage() {
                   <SelectValue placeholder="All Actions" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Actions</SelectItem>
+                  <SelectItem value="all">All Actions</SelectItem>
                   {uniqueActions.filter(action => action && action.trim()).map(action => (
                     <SelectItem key={action} value={action}>{action}</SelectItem>
                   ))}
@@ -102,7 +102,7 @@ export default function AuditLogsPage() {
                   <SelectValue placeholder="All Entity Types" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Entity Types</SelectItem>
+                  <SelectItem value="all">All Entity Types</SelectItem>
                   {uniqueEntityTypes.filter(type => type && type.trim()).map(type => (
                     <SelectItem key={type} value={type}>{type}</SelectItem>
                   ))}
@@ -116,7 +116,7 @@ export default function AuditLogsPage() {
                   <SelectValue placeholder="All Users" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Users</SelectItem>
+                  <SelectItem value="all">All Users</SelectItem>
                   {users?.map(user => {
                     const trimmedId = (user.id || "").trim();
                     if (!trimmedId) return null;
@@ -130,13 +130,13 @@ export default function AuditLogsPage() {
               </Select>
             </div>
           </div>
-          {(actionFilter || entityTypeFilter || userFilter || searchQuery) && (
+          {(actionFilter !== "all" || entityTypeFilter !== "all" || userFilter !== "all" || searchQuery) && (
             <Button 
               variant="outline" 
               onClick={() => {
-                setActionFilter("");
-                setEntityTypeFilter("");
-                setUserFilter("");
+                setActionFilter("all");
+                setEntityTypeFilter("all");
+                setUserFilter("all");
                 setSearchQuery("");
               }}
               data-testid="button-clear-filters"
