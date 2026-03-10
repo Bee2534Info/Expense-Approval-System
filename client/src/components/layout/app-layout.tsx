@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
-import { DevRoleSwitcher } from "../dev-role-switcher";
+
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { LogOut, Bell } from "lucide-react";
@@ -30,8 +30,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
             
             <div className="flex items-center gap-3">
-              <DevRoleSwitcher />
-              
               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground relative">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-2 right-2 w-2 h-2 bg-destructive rounded-full" />
