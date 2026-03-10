@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useUsers, useUpdateUser } from "@/hooks/use-users";
+import { useUsers, useUpdateUser, useDeleteUser } from "@/hooks/use-users";
 import { useCreateUser } from "@/hooks/use-create-user";
 import { useDepartments } from "@/hooks/use-departments";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Check, X, Clock, UserPlus } from "lucide-react";
+import { Plus, Check, X, Clock, UserPlus, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useAuth } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -79,6 +81,8 @@ export default function UsersPage() {
   const { mutate: createUser, isPending } = useCreateUser();
   const { mutate: approveUser, isPending: isApproving } = useApproveUser();
   const { mutate: rejectUser, isPending: isRejecting } = useRejectUser();
+  const { mutate: deleteUser, isPending: isDeleting } = useDeleteUser();
+  const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
 
@@ -139,6 +143,13 @@ export default function UsersPage() {
     rejectUser(userId, {
       onSuccess: () => toast({ title: "User rejected" }),
       onError: () => toast({ title: "Failed to reject user", variant: "destructive" }),
+    });
+  };
+
+  const handleDelete = (userId: string) => {
+    deleteUser(userId, {
+      onSuccess: () => toast({ title: "User deleted successfully" }),
+      onError: (error: any) => toast({ title: "Failed to delete user", description: error.message, variant: "destructive" }),
     });
   };
 
@@ -356,6 +367,7 @@ export default function UsersPage() {
               <TableHead>Role</TableHead>
               <TableHead>Department</TableHead>
               <TableHead>Status</TableHead>
+              {currentUser?.role === "SUPER_ADMIN" && <TableHead>Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -409,6 +421,45 @@ export default function UsersPage() {
                     Active
                   </Badge>
                 </TableCell>
+                {currentUser?.role === "SUPER_ADMIN" && (
+                  <TableCell>
+                    {u.id !== currentUser.id ? (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            disabled={isDeleting}
+                            data-testid={`button-delete-user-${u.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete User</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete {u.firstName} {u.lastName} ({u.email})? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(u.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                              data-testid="button-confirm-delete"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">You</span>
+                    )}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

@@ -16,6 +16,7 @@ export interface IStorage {
   getUsers(): Promise<User[]>;
   createAuthUser(user: typeof users.$inferInsert): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
 
   // Departments
   getDepartments(): Promise<DepartmentWithBudget[]>;
@@ -64,6 +65,10 @@ export class DatabaseStorage implements IStorage {
   async updateUser(id: string, updates: Partial<User>): Promise<User> {
     const [user] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
     return user;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async getDepartments(): Promise<DepartmentWithBudget[]> {

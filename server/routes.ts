@@ -134,6 +134,30 @@ export async function registerRoutes(
     }
   });
 
+  app.delete("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      const currentUser = (req as any).user;
+      if (currentUser.role !== "SUPER_ADMIN") {
+        return res.status(403).json({ message: "Only super admins can delete users" });
+      }
+
+      if (req.params.id === currentUser.id) {
+        return res.status(400).json({ message: "You cannot delete your own account" });
+      }
+
+      await storage.deleteUser(req.params.id);
+
+      await storage.createAuditLog(currentUser.id, "DELETE", "USER", parseInt(req.params.id) || 0, {
+        deletedUserId: req.params.id,
+      });
+
+      res.json({ message: "User deleted successfully" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   app.get(api.departments.list.path, isAuthenticated, async (req, res) => {
     const depts = await storage.getDepartments();
     res.json(depts);
