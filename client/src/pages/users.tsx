@@ -38,7 +38,7 @@ export default function UsersPage() {
       firstName: "",
       lastName: "",
       role: "REQUESTER",
-      departmentId: "",
+      departmentId: "none",
     },
   });
 
@@ -49,12 +49,13 @@ export default function UsersPage() {
         firstName: data.firstName,
         lastName: data.lastName,
         role: data.role,
-        departmentId: data.departmentId ? parseInt(data.departmentId) : undefined,
+        // Super admins don't get a department assignment
+        departmentId: data.role === "SUPER_ADMIN" ? undefined : (data.departmentId && data.departmentId !== "none" ? parseInt(data.departmentId) : undefined),
       },
       {
         onSuccess: () => {
           toast({ title: "User created successfully" });
-          form.reset();
+          form.reset({ departmentId: "none" });
           setShowForm(false);
         },
         onError: (error: any) => {
@@ -168,29 +169,31 @@ export default function UsersPage() {
                   />
                 </div>
 
-                <FormField
-                  control={form.control}
-                  name="departmentId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Department (Optional)</FormLabel>
-                      <FormControl>
-                        <Select value={field.value || ""} onValueChange={field.onChange}>
-                          <SelectTrigger data-testid="select-department">
-                            <SelectValue placeholder="No department" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="">No Department</SelectItem>
-                            {departments?.map(d => (
-                              <SelectItem key={d.id} value={d.id.toString()}>{d.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {form.watch("role") !== "SUPER_ADMIN" && (
+                  <FormField
+                    control={form.control}
+                    name="departmentId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Department {form.watch("role") === "APPROVER" ? "" : "(Optional)"}</FormLabel>
+                        <FormControl>
+                          <Select value={field.value || "none"} onValueChange={field.onChange}>
+                            <SelectTrigger data-testid="select-department">
+                              <SelectValue placeholder="No department" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">No Department</SelectItem>
+                              {departments?.map(d => (
+                                <SelectItem key={d.id} value={d.id.toString()}>{d.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 <div className="flex gap-2">
                   <Button type="submit" disabled={isPending} data-testid="button-create-user">
@@ -246,20 +249,26 @@ export default function UsersPage() {
                   </Select>
                 </TableCell>
                 <TableCell>
-                  <Select 
-                    value={u.departmentId?.toString() || "none"} 
-                    onValueChange={(v) => handleDeptChange(u.id, v)}
-                  >
-                    <SelectTrigger className="w-48 h-8 text-xs">
-                      <SelectValue placeholder="Unassigned" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Unassigned</SelectItem>
-                      {departments?.map(d => (
-                        <SelectItem key={d.id} value={d.id.toString()}>{d.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {u.role === "SUPER_ADMIN" ? (
+                    <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                      All Departments
+                    </Badge>
+                  ) : (
+                    <Select 
+                      value={u.departmentId?.toString() || "none"} 
+                      onValueChange={(v) => handleDeptChange(u.id, v)}
+                    >
+                      <SelectTrigger className="w-48 h-8 text-xs">
+                        <SelectValue placeholder="Unassigned" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Unassigned</SelectItem>
+                        {departments?.map(d => (
+                          <SelectItem key={d.id} value={d.id.toString()}>{d.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
