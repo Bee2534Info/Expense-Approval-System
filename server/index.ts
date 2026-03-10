@@ -78,6 +78,21 @@ async function initializeDatabase() {
     }
   }
 
+  // Ensure known admin emails are set as SUPER_ADMIN and ACTIVE
+  const adminEmails = [
+    "sandeep.harjani@infojiniconsulting.com",
+    "bijoy.f@infojiniconsulting.com",
+  ];
+  for (const email of adminEmails) {
+    const allUsersForAdmin = await db.select().from(users);
+    const existing = allUsersForAdmin.find(u => u.email?.toLowerCase() === email.toLowerCase());
+    if (existing) {
+      const defaultHash = await bcrypt.hash("admin123", 12);
+      await db.update(users).set({ role: "SUPER_ADMIN", status: "ACTIVE", password: defaultHash }).where(eq(users.id, existing.id));
+      log(`Ensured ${email} is SUPER_ADMIN/ACTIVE with known password`);
+    }
+  }
+
   // Ensure at least one SUPER_ADMIN exists
   const allUsers = await db.select().from(users);
   const hasSuperAdmin = allUsers.some(u => u.role === "SUPER_ADMIN" && u.status === "ACTIVE");

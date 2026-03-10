@@ -75,7 +75,8 @@ export async function setupAuth(app: Express) {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
-      const [user] = await db.select().from(users).where(eq(users.email, email));
+      const allUsers = await db.select().from(users);
+      const user = allUsers.find(u => u.email?.toLowerCase() === email.toLowerCase());
       if (!user || !user.password) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
