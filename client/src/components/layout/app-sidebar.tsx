@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { LayoutDashboard, Receipt, Building2, Users, FileBarChart2, Activity } from "lucide-react";
+import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
 import {
   Sidebar,
   SidebarContent,
@@ -33,8 +34,8 @@ export function AppSidebar() {
     <Sidebar className="border-r border-border/50">
       <SidebarContent>
         <div className="p-6 pb-2">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/20 mb-6">
-            <Receipt className="w-6 h-6 text-white" />
+          <div className="mb-6">
+            <img src={logoPath} alt="Infojini" className="h-8" />
           </div>
           <SidebarGroupLabel className="px-0 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Main Menu

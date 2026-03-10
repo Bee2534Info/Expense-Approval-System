@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LogOut, Bell, KeyRound } from "lucide-react";
+import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
 import { type ExtendedUser } from "@/hooks/use-users";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -74,7 +75,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="-ml-2" />
               <div className="hidden sm:block">
-                <h1 className="font-display font-bold text-lg text-foreground">SpendFlow</h1>
+                <img src={logoPath} alt="Infojini" className="h-7" />
               </div>
             </div>
             

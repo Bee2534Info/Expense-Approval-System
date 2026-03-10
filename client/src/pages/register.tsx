@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Receipt, Eye, EyeOff, Loader2, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, CheckCircle2 } from "lucide-react";
+import logoPath from "@assets/ADA_LOGO-05_1773164551333.png";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -89,12 +90,12 @@ export default function Register() {
 
       <Card className="w-full max-w-md relative z-10 shadow-2xl border-slate-200/60">
         <CardHeader className="text-center pb-6 pt-10">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-700 flex items-center justify-center shadow-xl mb-6">
-            <Receipt className="w-8 h-8 text-white" />
+          <div className="mx-auto mb-6">
+            <img src={logoPath} alt="Infojini" className="h-12 mx-auto" />
           </div>
-          <CardTitle className="text-3xl font-display font-bold text-slate-900">Create Account</CardTitle>
+          <CardTitle className="text-2xl font-display font-bold text-slate-900">Create Account</CardTitle>
           <CardDescription className="text-base mt-2">
-            Sign up for SpendFlow
+            Sign up for Infojini Expense Approval
           </CardDescription>
         </CardHeader>
         <CardContent className="pb-8">
