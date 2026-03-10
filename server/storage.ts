@@ -14,6 +14,7 @@ import { eq, and, sql, desc, inArray } from "drizzle-orm";
 export interface IStorage {
   // Users
   getUsers(): Promise<User[]>;
+  createAuthUser(user: typeof users.$inferInsert): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User>;
 
   // Departments
@@ -49,6 +50,11 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   async getUsers(): Promise<User[]> {
     return await db.select().from(users);
+  }
+
+  async createAuthUser(userData: typeof users.$inferInsert): Promise<User> {
+    const [newUser] = await db.insert(users).values(userData).returning();
+    return newUser;
   }
 
   async updateUser(id: string, updates: Partial<User>): Promise<User> {

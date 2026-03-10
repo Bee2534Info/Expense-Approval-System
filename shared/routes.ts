@@ -46,6 +46,20 @@ export const api = {
         200: z.array(z.custom<typeof users.$inferSelect>()),
       }
     },
+    createUser: {
+      method: 'POST' as const,
+      path: '/api/users' as const,
+      input: z.object({
+        email: z.string().email(),
+        firstName: z.string(),
+        lastName: z.string(),
+        role: z.string().default("REQUESTER"),
+        departmentId: z.number().nullable().optional()
+      }),
+      responses: {
+        201: z.custom<typeof users.$inferSelect>(),
+      }
+    },
     updateUser: {
       method: 'PATCH' as const,
       path: '/api/users/:id' as const,

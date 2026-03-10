@@ -21,6 +21,40 @@ export async function registerRoutes(
     res.json(users);
   });
 
+  app.post(api.auth.createUser.path, isAuthenticated, async (req, res) => {
+    try {
+      const user = (req as any).user.claims;
+      // Only super admin can create users
+      const userData = await storage.getUsers().then(u => u.find(x => x.id === user.sub));
+      if (userData?.role !== "SUPER_ADMIN") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const input = api.auth.createUser.input.parse(req.body);
+      const newUser = await storage.createAuthUser({
+        email: input.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        role: input.role || "REQUESTER",
+        departmentId: input.departmentId || null
+      });
+
+      // Create audit log
+      await storage.createAuditLog(user.sub, "CREATE", "USER", parseInt(newUser.id), {
+        email: input.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        role: input.role
+      });
+
+      res.status(201).json(newUser);
+    } catch (err) {
+      console.error(err);
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      throw err;
+    }
+  });
+
   app.patch(api.auth.updateUser.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.auth.updateUser.input.parse(req.body);
