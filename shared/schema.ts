@@ -82,6 +82,16 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  action: varchar("action").notNull(), // CREATE, APPROVE, DECLINE, STOP_RECURRING, UPDATE_BUDGET, etc.
+  entityType: varchar("entity_type").notNull(), // REQUEST, RECURRING, BUDGET, DEPARTMENT, USER
+  entityId: integer("entity_id"),
+  details: jsonb("details"), // Store relevant details about what changed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // =======================
 // SCHEMAS & TYPES
 // =======================
@@ -124,3 +134,5 @@ export type ExpenseRequestWithDetails = ExpenseRequest & {
   department: Department;
   approver?: typeof users.$inferSelect;
 };
+
+export type AuditLog = typeof auditLogs.$inferSelect;

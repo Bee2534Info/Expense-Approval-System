@@ -104,7 +104,8 @@ export async function registerRoutes(
   app.post(api.requests.create.path, isAuthenticated, async (req, res) => {
     try {
       const body = { ...req.body, amount: String(req.body.amount) };
-      body.requesterId = (req as any).user.claims.sub;
+      const user = (req as any).user.claims;
+      body.requesterId = user.sub;
       
       if (body.expenseDate) body.expenseDate = new Date(body.expenseDate);
       if (body.neededBy) body.neededBy = new Date(body.neededBy);
@@ -112,6 +113,13 @@ export async function registerRoutes(
 
       const input = api.requests.create.input.parse(body);
       const expenseReq = await storage.createRequest(input);
+      
+      // Create audit log
+      await storage.createAuditLog(user.sub, "CREATE", "REQUEST", expenseReq.id, {
+        title: expenseReq.title,
+        amount: expenseReq.amount,
+        category: expenseReq.category
+      });
       
       const dept = await storage.getDepartments().then(depts => depts.find(d => d.id === expenseReq.departmentId));
       if (dept && dept.approverId) {
@@ -135,6 +143,13 @@ export async function registerRoutes(
       const user = (req as any).user.claims;
       const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "APPROVED", user.sub, input.comment);
       
+      // Create audit log
+      await storage.createAuditLog(user.sub, "APPROVE", "REQUEST", expenseReq.id, {
+        title: expenseReq.title,
+        amount: expenseReq.amount,
+        comment: input.comment
+      });
+      
       await storage.createNotification(expenseReq.requesterId, "REQUEST_APPROVED", {
         message: `Your request ${expenseReq.title} was approved.`,
         requestId: expenseReq.id
@@ -152,6 +167,13 @@ export async function registerRoutes(
       const input = api.requests.decline.input.parse(req.body);
       const user = (req as any).user.claims;
       const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "DECLINED", user.sub, input.comment);
+      
+      // Create audit log
+      await storage.createAuditLog(user.sub, "DECLINE", "REQUEST", expenseReq.id, {
+        title: expenseReq.title,
+        amount: expenseReq.amount,
+        comment: input.comment
+      });
       
       await storage.createNotification(expenseReq.requesterId, "REQUEST_DECLINED", {
         message: `Your request ${expenseReq.title} was declined. Reason: ${input.comment}`,
@@ -176,6 +198,13 @@ export async function registerRoutes(
       const input = api.recurring.stop.input.parse(req.body);
       const user = (req as any).user.claims;
       const stopped = await storage.stopRecurringExpense(Number(req.params.id), input.reason, user.sub);
+      
+      // Create audit log
+      await storage.createAuditLog(user.sub, "STOP_RECURRING", "RECURRING", stopped.id, {
+        requestId: stopped.requestId,
+        reason: input.reason
+      });
+      
       res.json(stopped);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
@@ -197,6 +226,24 @@ export async function registerRoutes(
   app.patch(api.notifications.markRead.path, isAuthenticated, async (req, res) => {
     const notif = await storage.markNotificationRead(Number(req.params.id));
     res.json(notif);
+  });
+
+  app.get(api.auditLogs.list.path, isAuthenticated, async (req, res) => {
+    const user = (req as any).user.claims;
+    // Only super admin can view audit logs
+    const userData = await storage.getUsers().then(u => u.find(x => x.id === user.sub));
+    if (userData?.role !== "SUPER_ADMIN") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const action = req.query.action as string | undefined;
+    const entityType = req.query.entityType as string | undefined;
+    const userId = req.query.userId as string | undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : 100;
+    const offset = req.query.offset ? Number(req.query.offset) : 0;
+
+    const logs = await storage.getAuditLogs(action, entityType, userId, limit, offset);
+    res.json(logs);
   });
 
   // Basic seed function if no departments exist

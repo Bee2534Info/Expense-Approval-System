@@ -1,9 +1,9 @@
 import { db } from "./db";
 import {
   users, departments, departmentBudgets, expenseRequests,
-  budgetLedgerEntries, recurringExpenses, notifications,
+  budgetLedgerEntries, recurringExpenses, notifications, auditLogs,
   type User, type Department, type DepartmentBudget,
-  type ExpenseRequest, type BudgetLedgerEntry, type RecurringExpense, type Notification,
+  type ExpenseRequest, type BudgetLedgerEntry, type RecurringExpense, type Notification, type AuditLog,
   type CreateDepartmentRequest, type UpdateDepartmentRequest,
   type CreateBudgetRequest, type CreateExpenseRequest,
   type UpdateExpenseRequest,
@@ -40,6 +40,10 @@ export interface IStorage {
 
   // Stats
   getOrgStats(): Promise<any>;
+
+  // Audit logs
+  createAuditLog(userId: string, action: string, entityType: string, entityId?: number, details?: any): Promise<void>;
+  getAuditLogs(action?: string, entityType?: string, userId?: string, limit?: number, offset?: number): Promise<AuditLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -223,6 +227,30 @@ export class DatabaseStorage implements IStorage {
       available: totalAllocated - totalUtilized,
       pendingApprovals: (await db.select().from(expenseRequests).where(eq(expenseRequests.status, "PENDING"))).length
     };
+  }
+
+  async createAuditLog(userId: string, action: string, entityType: string, entityId?: number, details?: any): Promise<void> {
+    await db.insert(auditLogs).values({
+      userId,
+      action,
+      entityType,
+      entityId,
+      details: details || {}
+    });
+  }
+
+  async getAuditLogs(action?: string, entityType?: string, userId?: string, limit?: number, offset?: number): Promise<AuditLog[]> {
+    let conditions = [];
+    if (action) conditions.push(eq(auditLogs.action, action));
+    if (entityType) conditions.push(eq(auditLogs.entityType, entityType));
+    if (userId) conditions.push(eq(auditLogs.userId, userId));
+
+    let query = db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt));
+    if (conditions.length > 0) query = query.where(and(...conditions));
+    if (limit) query = query.limit(limit);
+    if (offset) query = query.offset(offset);
+
+    return await query;
   }
 }
 

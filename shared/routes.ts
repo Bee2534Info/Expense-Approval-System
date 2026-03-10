@@ -9,6 +9,7 @@ import {
   budgetLedgerEntries,
   recurringExpenses,
   notifications,
+  auditLogs,
   users
 } from './schema';
 
@@ -184,6 +185,22 @@ export const api = {
       path: '/api/notifications/:id/read' as const,
       responses: {
         200: z.custom<typeof notifications.$inferSelect>(),
+      }
+    }
+  },
+  auditLogs: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/audit-logs' as const,
+      input: z.object({
+        action: z.string().optional(),
+        entityType: z.string().optional(),
+        userId: z.string().optional(),
+        limit: z.number().optional(),
+        offset: z.number().optional(),
+      }).optional(),
+      responses: {
+        200: z.array(z.custom<typeof auditLogs.$inferSelect>()),
       }
     }
   }

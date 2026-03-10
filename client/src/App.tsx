@@ -15,6 +15,7 @@ import Dashboard from "./pages/dashboard";
 import RequestsPage from "./pages/requests";
 import DepartmentsPage from "./pages/departments";
 import UsersPage from "./pages/users";
+import AuditLogsPage from "./pages/audit-logs";
 
 function ProtectedRoute({ component: Component, roles }: { component: any, roles?: string[] }) {
   const { user, isLoading } = useAuth();
@@ -67,6 +68,10 @@ function Router() {
       
       <Route path="/users">
         {() => <ProtectedRoute component={UsersPage} roles={['SUPER_ADMIN']} />}
+      </Route>
+
+      <Route path="/audit-logs">
+        {() => <ProtectedRoute component={AuditLogsPage} roles={['SUPER_ADMIN']} />}
       </Route>
 
       <Route component={NotFound} />

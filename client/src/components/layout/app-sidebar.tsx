@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, Receipt, Building2, Users, FileBarChart2 } from "lucide-react";
+import { LayoutDashboard, Receipt, Building2, Users, FileBarChart2, Activity } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -24,6 +24,7 @@ export function AppSidebar() {
     { title: "Team Approvals", icon: FileBarChart2, url: "/approvals", roles: ["APPROVER"] },
     { title: "Departments", icon: Building2, url: "/departments", roles: ["SUPER_ADMIN"] },
     { title: "Users & Roles", icon: Users, url: "/users", roles: ["SUPER_ADMIN"] },
+    { title: "Audit Logs", icon: Activity, url: "/audit-logs", roles: ["SUPER_ADMIN"] },
   ];
 
   const visibleItems = navItems.filter(item => item.roles.includes(role));
