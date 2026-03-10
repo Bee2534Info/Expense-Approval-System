@@ -56,7 +56,7 @@ export default function Login() {
       <Card className="w-full max-w-md relative z-10 shadow-2xl border-slate-200/60">
         <CardHeader className="text-center pb-6 pt-10">
           <div className="mx-auto mb-6">
-            <img src={logoPath} alt="Infojini" className="h-12 mx-auto" />
+            <img src={logoPath} alt="Infojini" className="h-16 mx-auto" />
           </div>
           <CardTitle className="text-2xl font-display font-bold text-slate-900">Expense Approval System</CardTitle>
           <CardDescription className="text-base mt-2">

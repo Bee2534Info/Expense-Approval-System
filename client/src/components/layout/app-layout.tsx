@@ -75,7 +75,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="-ml-2" />
               <div className="hidden sm:block">
-                <img src={logoPath} alt="Infojini" className="h-7" />
+                <img src={logoPath} alt="Infojini" className="h-10" />
               </div>
             </div>
             

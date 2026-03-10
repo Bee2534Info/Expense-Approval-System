@@ -35,7 +35,7 @@ export function AppSidebar() {
       <SidebarContent>
         <div className="p-6 pb-2">
           <div className="mb-6">
-            <img src={logoPath} alt="Infojini" className="h-8" />
+            <img src={logoPath} alt="Infojini" className="h-12" />
           </div>
           <SidebarGroupLabel className="px-0 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Main Menu
