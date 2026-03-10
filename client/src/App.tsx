@@ -8,9 +8,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 
-// Components & Pages
 import { AppLayout } from "./components/layout/app-layout";
 import Login from "./pages/login";
+import Register from "./pages/register";
+import ForgotPassword from "./pages/forgot-password";
 import Dashboard from "./pages/dashboard";
 import RequestsPage from "./pages/requests";
 import DepartmentsPage from "./pages/departments";
@@ -49,6 +50,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
+      <Route path="/forgot-password" component={ForgotPassword} />
       
       <Route path="/">
         {() => <ProtectedRoute component={Dashboard} />}

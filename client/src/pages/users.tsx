@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useUsers, useUpdateUser } from "@/hooks/use-users";
 import { useCreateUser } from "@/hooks/use-create-user";
 import { useDepartments } from "@/hooks/use-departments";
@@ -9,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Plus } from "lucide-react";
+import { Plus, Check, X, Clock, UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,11 +24,61 @@ const createUserSchema = z.object({
   departmentId: z.string().optional(),
 });
 
+function usePendingUsers() {
+  return useQuery<any[]>({
+    queryKey: ["/api/users/pending"],
+    queryFn: async () => {
+      const res = await fetch("/api/users/pending", { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+}
+
+function useApproveUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await fetch(`/api/users/${userId}/approve`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to approve");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+    },
+  });
+}
+
+function useRejectUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await fetch(`/api/users/${userId}/reject`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to reject");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+    },
+  });
+}
+
 export default function UsersPage() {
   const { data: users, isLoading } = useUsers();
   const { data: departments } = useDepartments();
+  const { data: pendingUsers } = usePendingUsers();
   const { mutate: updateUser } = useUpdateUser();
   const { mutate: createUser, isPending } = useCreateUser();
+  const { mutate: approveUser, isPending: isApproving } = useApproveUser();
+  const { mutate: rejectUser, isPending: isRejecting } = useRejectUser();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
 
@@ -49,7 +100,6 @@ export default function UsersPage() {
         firstName: data.firstName,
         lastName: data.lastName,
         role: data.role,
-        // Super admins don't get a department assignment
         departmentId: data.role === "SUPER_ADMIN" ? undefined : (data.departmentId && data.departmentId !== "none" ? parseInt(data.departmentId) : undefined),
       },
       {
@@ -78,12 +128,28 @@ export default function UsersPage() {
     });
   };
 
+  const handleApprove = (userId: string) => {
+    approveUser(userId, {
+      onSuccess: () => toast({ title: "User approved" }),
+      onError: () => toast({ title: "Failed to approve user", variant: "destructive" }),
+    });
+  };
+
+  const handleReject = (userId: string) => {
+    rejectUser(userId, {
+      onSuccess: () => toast({ title: "User rejected" }),
+      onError: () => toast({ title: "Failed to reject user", variant: "destructive" }),
+    });
+  };
+
+  const activeUsers = users?.filter(u => u.status === "ACTIVE") || [];
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex justify-between items-start">
         <div>
           <h2 className="text-3xl font-display font-bold tracking-tight">User Management</h2>
-          <p className="text-muted-foreground mt-1">Assign roles and map users to departments.</p>
+          <p className="text-muted-foreground mt-1">Manage users, approve sign-ups, and assign roles.</p>
         </div>
         <Button 
           onClick={() => setShowForm(!showForm)}
@@ -214,7 +280,74 @@ export default function UsersPage() {
         </Card>
       )}
 
+      {pendingUsers && pendingUsers.length > 0 && (
+        <Card className="shadow-md border-amber-200 bg-amber-50/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-amber-800">
+              <Clock className="w-5 h-5" />
+              Pending Approvals ({pendingUsers.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Registered</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pendingUsers.map((u: any) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs">
+                          <UserPlus className="w-4 h-4" />
+                        </div>
+                        {u.firstName} {u.lastName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "N/A"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          className="gap-1 bg-green-600 hover:bg-green-700"
+                          onClick={() => handleApprove(u.id)}
+                          disabled={isApproving || isRejecting}
+                          data-testid={`button-approve-user-${u.id}`}
+                        >
+                          <Check className="w-4 h-4" /> Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="gap-1"
+                          onClick={() => handleReject(u.id)}
+                          disabled={isApproving || isRejecting}
+                          data-testid={`button-reject-user-${u.id}`}
+                        >
+                          <X className="w-4 h-4" /> Reject
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="shadow-sm border-border/50">
+        <CardHeader>
+          <CardTitle>Active Users ({activeUsers.length})</CardTitle>
+        </CardHeader>
         <Table>
           <TableHeader className="bg-slate-50">
             <TableRow>
@@ -222,10 +355,11 @@ export default function UsersPage() {
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Department</TableHead>
+              <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users?.map((u) => (
+            {activeUsers.map((u) => (
               <TableRow key={u.id}>
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-3">
@@ -269,6 +403,11 @@ export default function UsersPage() {
                       </SelectContent>
                     </Select>
                   )}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                    Active
+                  </Badge>
                 </TableCell>
               </TableRow>
             ))}

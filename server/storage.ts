@@ -49,7 +49,11 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getUsers(): Promise<User[]> {
-    return await db.select().from(users);
+    const allUsers = await db.select().from(users);
+    return allUsers.map(u => {
+      const { password, resetToken, resetTokenExpiry, ...safeUser } = u as any;
+      return safeUser;
+    });
   }
 
   async createAuthUser(userData: typeof users.$inferInsert): Promise<User> {

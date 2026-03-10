@@ -3,44 +3,106 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
-import { isAuthenticated } from "./replit_integrations/auth/replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup Auth (session, passport, etc.)
   await setupAuth(app);
-
-  // Register Auth routes (handles /api/login, /api/callback, /api/logout, /api/auth/user)
-  registerAuthRoutes(app);
 
   app.get(api.auth.users.path, isAuthenticated, async (req, res) => {
     const users = await storage.getUsers();
     res.json(users);
   });
 
+  app.get("/api/users/pending", isAuthenticated, async (req, res) => {
+    const currentUser = (req as any).user;
+    if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "APPROVER") {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const allUsers = await storage.getUsers();
+    let pending = allUsers.filter(u => u.status === "PENDING_APPROVAL");
+
+    if (currentUser.role === "APPROVER") {
+      pending = pending.filter(u => u.departmentId === currentUser.departmentId || !u.departmentId);
+    }
+
+    res.json(pending);
+  });
+
+  app.post("/api/users/:id/approve", isAuthenticated, async (req, res) => {
+    try {
+      const currentUser = (req as any).user;
+      if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "APPROVER") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const user = await storage.updateUser(req.params.id, { status: "ACTIVE" });
+
+      await storage.createAuditLog(currentUser.id, "APPROVE", "USER", parseInt(req.params.id) || 0, {
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
+
+      res.json(user);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to approve user" });
+    }
+  });
+
+  app.post("/api/users/:id/reject", isAuthenticated, async (req, res) => {
+    try {
+      const currentUser = (req as any).user;
+      if (currentUser.role !== "SUPER_ADMIN" && currentUser.role !== "APPROVER") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const user = await storage.updateUser(req.params.id, { status: "REJECTED" });
+
+      await storage.createAuditLog(currentUser.id, "DECLINE", "USER", parseInt(req.params.id) || 0, {
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
+
+      res.json(user);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to reject user" });
+    }
+  });
+
   app.post(api.auth.createUser.path, isAuthenticated, async (req, res) => {
     try {
-      const user = (req as any).user.claims;
-      // Only super admin can create users
-      const userData = await storage.getUsers().then(u => u.find(x => x.id === user.sub));
-      if (userData?.role !== "SUPER_ADMIN") {
+      const currentUser = (req as any).user;
+      if (currentUser.role !== "SUPER_ADMIN") {
         return res.status(403).json({ message: "Forbidden" });
       }
 
       const input = api.auth.createUser.input.parse(req.body);
+
+      const bcrypt = await import("bcryptjs");
+      const crypto = await import("crypto");
+      const tempPassword = crypto.randomBytes(8).toString("hex");
+      const hashedPassword = await bcrypt.hash(tempPassword, 12);
+
       const newUser = await storage.createAuthUser({
         email: input.email,
+        password: hashedPassword,
         firstName: input.firstName,
         lastName: input.lastName,
         role: input.role || "REQUESTER",
-        departmentId: input.departmentId || null
+        departmentId: input.departmentId || null,
+        status: "ACTIVE",
       });
 
-      // Create audit log
-      await storage.createAuditLog(user.sub, "CREATE", "USER", parseInt(newUser.id), {
+      console.log(`[Admin Created User] ${input.email} temp password: ${tempPassword}`);
+
+      await storage.createAuditLog(currentUser.id, "CREATE", "USER", parseInt(newUser.id) || 0, {
         email: input.email,
         firstName: input.firstName,
         lastName: input.lastName,
@@ -57,6 +119,10 @@ export async function registerRoutes(
 
   app.patch(api.auth.updateUser.path, isAuthenticated, async (req, res) => {
     try {
+      const currentUser = (req as any).user;
+      if (currentUser.role !== "SUPER_ADMIN") {
+        return res.status(403).json({ message: "Only super admins can update users" });
+      }
       const input = api.auth.updateUser.input.parse(req.body);
       const user = await storage.updateUser(req.params.id, input);
       res.json(user);
@@ -100,7 +166,7 @@ export async function registerRoutes(
       const input = api.departments.setBudget.input.parse(req.body);
       const budget = await storage.setDepartmentBudget(Number(req.params.id), input);
       
-      const user = (req as any).user.claims;
+      const currentUser = (req as any).user;
       await storage.createLedgerEntry({
         departmentId: Number(req.params.id),
         entryType: "ALLOCATION_CHANGE",
@@ -108,7 +174,7 @@ export async function registerRoutes(
         referenceType: "BUDGET",
         referenceId: budget.id,
         note: input.reason,
-        createdBy: user.sub
+        createdBy: currentUser.id
       });
       
       res.status(201).json(budget);
@@ -122,8 +188,8 @@ export async function registerRoutes(
     const departmentId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
     const status = req.query.status as string | undefined;
     const isMine = req.query.mine === "true";
-    const user = (req as any).user.claims;
-    const userId = isMine ? user.sub : undefined;
+    const currentUser = (req as any).user;
+    const userId = isMine ? currentUser.id : undefined;
     
     const reqs = await storage.getRequests(departmentId, status, userId);
     res.json(reqs);
@@ -138,8 +204,8 @@ export async function registerRoutes(
   app.post(api.requests.create.path, isAuthenticated, async (req, res) => {
     try {
       const body = { ...req.body, amount: String(req.body.amount) };
-      const user = (req as any).user.claims;
-      body.requesterId = user.sub;
+      const currentUser = (req as any).user;
+      body.requesterId = currentUser.id;
       
       if (body.expenseDate) body.expenseDate = new Date(body.expenseDate);
       if (body.neededBy) body.neededBy = new Date(body.neededBy);
@@ -148,8 +214,7 @@ export async function registerRoutes(
       const input = api.requests.create.input.parse(body);
       const expenseReq = await storage.createRequest(input);
       
-      // Create audit log
-      await storage.createAuditLog(user.sub, "CREATE", "REQUEST", expenseReq.id, {
+      await storage.createAuditLog(currentUser.id, "CREATE", "REQUEST", expenseReq.id, {
         title: expenseReq.title,
         amount: expenseReq.amount,
         category: expenseReq.category
@@ -174,11 +239,10 @@ export async function registerRoutes(
   app.post(api.requests.approve.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.requests.approve.input.parse(req.body);
-      const user = (req as any).user.claims;
-      const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "APPROVED", user.sub, input.comment);
+      const currentUser = (req as any).user;
+      const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "APPROVED", currentUser.id, input.comment);
       
-      // Create audit log
-      await storage.createAuditLog(user.sub, "APPROVE", "REQUEST", expenseReq.id, {
+      await storage.createAuditLog(currentUser.id, "APPROVE", "REQUEST", expenseReq.id, {
         title: expenseReq.title,
         amount: expenseReq.amount,
         comment: input.comment
@@ -199,11 +263,10 @@ export async function registerRoutes(
   app.post(api.requests.decline.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.requests.decline.input.parse(req.body);
-      const user = (req as any).user.claims;
-      const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "DECLINED", user.sub, input.comment);
+      const currentUser = (req as any).user;
+      const expenseReq = await storage.updateRequestStatus(Number(req.params.id), "DECLINED", currentUser.id, input.comment);
       
-      // Create audit log
-      await storage.createAuditLog(user.sub, "DECLINE", "REQUEST", expenseReq.id, {
+      await storage.createAuditLog(currentUser.id, "DECLINE", "REQUEST", expenseReq.id, {
         title: expenseReq.title,
         amount: expenseReq.amount,
         comment: input.comment
@@ -230,11 +293,10 @@ export async function registerRoutes(
   app.post(api.recurring.stop.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.recurring.stop.input.parse(req.body);
-      const user = (req as any).user.claims;
-      const stopped = await storage.stopRecurringExpense(Number(req.params.id), input.reason, user.sub);
+      const currentUser = (req as any).user;
+      const stopped = await storage.stopRecurringExpense(Number(req.params.id), input.reason, currentUser.id);
       
-      // Create audit log
-      await storage.createAuditLog(user.sub, "STOP_RECURRING", "RECURRING", stopped.id, {
+      await storage.createAuditLog(currentUser.id, "STOP_RECURRING", "RECURRING", stopped.id, {
         requestId: stopped.requestId,
         reason: input.reason
       });
@@ -252,8 +314,8 @@ export async function registerRoutes(
   });
 
   app.get(api.notifications.list.path, isAuthenticated, async (req, res) => {
-    const user = (req as any).user.claims;
-    const notifs = await storage.getNotifications(user.sub);
+    const currentUser = (req as any).user;
+    const notifs = await storage.getNotifications(currentUser.id);
     res.json(notifs);
   });
 
@@ -263,10 +325,8 @@ export async function registerRoutes(
   });
 
   app.get(api.auditLogs.list.path, isAuthenticated, async (req, res) => {
-    const user = (req as any).user.claims;
-    // Only super admin can view audit logs
-    const userData = await storage.getUsers().then(u => u.find(x => x.id === user.sub));
-    if (userData?.role !== "SUPER_ADMIN") {
+    const currentUser = (req as any).user;
+    if (currentUser.role !== "SUPER_ADMIN") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -280,18 +340,32 @@ export async function registerRoutes(
     res.json(logs);
   });
 
-  // Basic seed function if no departments exist
   app.post("/api/seed", async (req, res) => {
+    const bcrypt = await import("bcryptjs");
+    const allUsers = await storage.getUsers();
+    const hasSuperAdmin = allUsers.some(u => u.role === "SUPER_ADMIN" && u.status === "ACTIVE");
+
+    if (!hasSuperAdmin) {
+      const hashedPassword = await bcrypt.hash("admin123", 12);
+      await storage.createAuthUser({
+        email: "admin@spendflow.com",
+        password: hashedPassword,
+        firstName: "Super",
+        lastName: "Admin",
+        role: "SUPER_ADMIN",
+        status: "ACTIVE",
+      });
+    }
+
     const depts = await storage.getDepartments();
     if (depts.length === 0) {
       const d1 = await storage.createDepartment({ name: "Engineering", code: "ENG" });
       const d2 = await storage.createDepartment({ name: "Marketing", code: "MKT" });
       await storage.setDepartmentBudget(d1.id, { allocatedAmount: 50000, periodType: "MONTHLY", reason: "Initial seed" });
       await storage.setDepartmentBudget(d2.id, { allocatedAmount: 20000, periodType: "MONTHLY", reason: "Initial seed" });
-      res.json({ message: "Seeded" });
-    } else {
-      res.json({ message: "Already seeded" });
     }
+
+    res.json({ message: "Seeded. Super Admin: admin@spendflow.com / admin123" });
   });
 
   return httpServer;
