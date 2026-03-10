@@ -89,7 +89,7 @@ export default function AuditLogsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Actions</SelectItem>
-                  {uniqueActions.map(action => (
+                  {uniqueActions.filter(action => action && action.trim()).map(action => (
                     <SelectItem key={action} value={action}>{action}</SelectItem>
                   ))}
                 </SelectContent>
@@ -103,7 +103,7 @@ export default function AuditLogsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Entity Types</SelectItem>
-                  {uniqueEntityTypes.map(type => (
+                  {uniqueEntityTypes.filter(type => type && type.trim()).map(type => (
                     <SelectItem key={type} value={type}>{type}</SelectItem>
                   ))}
                 </SelectContent>
@@ -117,11 +117,15 @@ export default function AuditLogsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Users</SelectItem>
-                  {users?.map(user => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.firstName} {user.lastName}
-                    </SelectItem>
-                  ))}
+                  {users?.map(user => {
+                    const trimmedId = (user.id || "").trim();
+                    if (!trimmedId) return null;
+                    return (
+                      <SelectItem key={trimmedId} value={trimmedId}>
+                        {user.firstName} {user.lastName}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
