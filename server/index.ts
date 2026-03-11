@@ -86,10 +86,13 @@ async function initializeDatabase() {
   for (const email of adminEmails) {
     const allUsersForAdmin = await db.select().from(users);
     const existing = allUsersForAdmin.find(u => u.email?.toLowerCase() === email.toLowerCase());
-    if (existing) {
-      const defaultHash = await bcrypt.hash("admin123", 12);
-      await db.update(users).set({ role: "SUPER_ADMIN", status: "ACTIVE", password: defaultHash }).where(eq(users.id, existing.id));
-      log(`Ensured ${email} is SUPER_ADMIN/ACTIVE with known password`);
+    if (existing && (existing.role !== "SUPER_ADMIN" || existing.status !== "ACTIVE")) {
+      const updates: any = { role: "SUPER_ADMIN", status: "ACTIVE" };
+      if (!existing.password) {
+        updates.password = await bcrypt.hash("admin123", 12);
+      }
+      await db.update(users).set(updates).where(eq(users.id, existing.id));
+      log(`Promoted ${email} to SUPER_ADMIN/ACTIVE`);
     }
   }
 
