@@ -100,8 +100,6 @@ export async function registerRoutes(
         status: "ACTIVE",
       });
 
-      console.log(`[Admin Created User] ${input.email} temp password: ${tempPassword}`);
-
       await storage.createAuditLog(currentUser.id, "CREATE", "USER", parseInt(newUser.id) || 0, {
         email: input.email,
         firstName: input.firstName,
